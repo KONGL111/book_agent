@@ -1,0 +1,22 @@
+{
+  "insert": {
+    "command": "python",
+    "args": ["../mcp_servers/insert_book.py"],
+    "transport": "stdio"
+  },
+  "delete": {
+    "command": "python",
+    "args": ["../mcp_servers/delete_book.py"],
+    "transport": "stdio"
+  },
+  "update": {
+    "command": "python",
+    "args": ["../mcp_servers/update_book.py"],
+    "transport": "stdio"
+  },
+  "select": {
+    "command": "python",
+    "args": ["../mcp_servers/select_book.py"],
+    "transport": "stdio"
+  }
+}

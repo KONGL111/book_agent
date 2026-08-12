@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙裔书阁 · 智能图书管家</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <style>
+        /* ===== 字体导入 ===== */
+        @import url('https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;600;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+        /* ===== 全局重置 & 基础 ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --dragon-red: #8B1A1A;
+            --dragon-crimson: #6B0F0F;
+            --dragon-gold: #C9A84C;
+            --dragon-bright-gold: #E8C84A;
+            --dragon-gold-glow: #F0D060;
+            --dragon-scale: #2A1F1A;
+            --dragon-dark: #1A1210;
+            --dragon-stone: #3A2F2A;
+            --dragon-parchment: #E8DCC8;
+            --dragon-parchment-dark: #C4B49A;
+            --dragon-ink: #2C1810;
+            --dragon-flame: #FF6B35;
+            --dragon-eye: #FF4444;
+            --dragon-shadow: rgba(0,0,0,0.6);
+            --dragon-glow: rgba(201,168,76,0.3);
+        }
+
+        body {
+            font-family: 'Crimson Text', 'Noto Serif SC', serif;
+            background: var(--dragon-dark);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ===== 背景：龙鳞暗纹 ===== */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(139,26,26,0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 50%, rgba(201,168,76,0.08) 0%, transparent 50%),
+                repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent 2deg, rgba(201,168,76,0.015) 2deg, rgba(201,168,76,0.015) 4deg);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===== SVG 龙纹装饰 ===== */
+        .dragon-ornament {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.06;
+            filter: drop-shadow(0 0 30px rgba(201,168,76,0.15));
+        }
+        .dragon-ornament.left {
+            left: -80px; top: 50%; transform: translateY(-50%) scaleX(-1);
+            width: 300px; height: 400px;
+        }
+        .dragon-ornament.right {
+            right: -80px; top: 50%; transform: translateY(-50%);
+            width: 300px; height: 400px;
+        }
+        .dragon-ornament.top-left {
+            left: -40px; top: -40px; width: 200px; height: 200px; opacity: 0.04;
+        }
+        .dragon-ornament.bottom-right {
+            right: -30px; bottom: -30px; width: 180px; height: 180px; opacity: 0.04;
+        }
+
+        /* ===== 主容器 ===== */
+        #app {
+            position: relative;
+            z-index: 2;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px 20px 20px 20px;
+        }
+
+        /* ===== 顶部：城堡塔楼风格 ===== */
+        .header {
+            background: linear-gradient(180deg,
+                rgba(42,31,26,0.98) 0%,
+                rgba(26,18,16,0.95) 100%
+            );
+            border: 2px solid var(--dragon-gold);
+            border-radius: 16px 16px 8px 8px;
+            padding: 18px 28px 14px;
+            position: relative;
+            box-shadow:
+                0 4px 30px rgba(0,0,0,0.5),
+                inset 0 1px 0 rgba(201,168,76,0.15);
+            flex-shrink: 0;
+        }
+
+        /* 城垛装饰条 */
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -8px; left: 20px; right: 20px;
+            height: 8px;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--dragon-gold) 0px,
+                var(--dragon-gold) 14px,
+                transparent 14px,
+                transparent 22px
+            );
+            border-radius: 4px 4px 0 0;
+            opacity: 0.7;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -1px; left: 30px; right: 30px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--dragon-gold), transparent);
+            opacity: 0.4;
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .header-icon {
+            width: 56px;
+            height: 56px;
+            flex-shrink: 0;
+            background: radial-gradient(circle at 40% 35%, var(--dragon-gold) 0%, #8B6914 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow:
+                0 0 20px rgba(201,168,76,0.25),
+                inset 0 -2px 4px rgba(0,0,0,0.3);
+            border: 1px solid rgba(201,168,76,0.4);
+            position: relative;
+        }
+        .header-icon::after {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            border: 1px solid rgba(201,168,76,0.15);
+        }
+
+        .header-text {
+            flex: 1;
+        }
+        .header-text h1 {
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            font-size: 22px;
+            color: var(--dragon-gold);
+            text-shadow: 0 0 20px rgba(201,168,76,0.2);
+            letter-spacing: 3px;
+        }
+        .header-text .subtitle {
+            font-family: 'MedievalSharp', cursive;
+            font-size: 13px;
+            color: var(--dragon-parchment-dark);
+            letter-spacing: 2px;
+            margin-top: 2px;
+        }
+
+        .header-badge {
+            font-family: 'MedievalSharp', cursive;
+            background: rgba(139,26,26,0.3);
+            border: 1px solid rgba(201,168,76,0.25);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 11px;
+            color: var(--dragon-gold);
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        /* ===== 聊天容器 ===== */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg,
+                rgba(42,31,26,0.6) 0%,
+                rgba(26,18,16,0.8) 100%
+            );
+            border: 1px solid rgba(201,168,76,0.15);
+            border-top: none;
+            border-radius: 0 0 16px 16px;
+            overflow: hidden;
+            position: relative;
+            margin-top: -2px;
+            box-shadow:
+                inset 0 0 60px rgba(0,0,0,0.4),
+                0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        /* 装饰性角落花纹 */
+        .chat-container::before {
+            content: '◆';
+            position: absolute;
+            top: 8px; left: 12px;
+            font-size: 8px;
+            color: var(--dragon-gold);
+            opacity: 0.2;
+        }
+        .chat-container::after {
+            content: '◆';
+            position: absolute;
+            top: 8px; right: 12px;
+            font-size: 8px;
+            color: var(--dragon-gold);
+            opacity: 0.2;
+        }
+
+        /* ===== 欢迎卡片 ===== */
+        .welcome-card {
+            margin: 16px 16px 12px;
+            padding: 20px 24px;
+            background: linear-gradient(135deg,
+                rgba(42,31,26,0.8) 0%,
+                rgba(58,47,42,0.6) 100%
+            );
+            border: 1px solid rgba(201,168,76,0.15);
+            border-radius: 12px;
+            text-align: center;
+            position: relative;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.3);
+            flex-shrink: 0;
+        }
+        .welcome-card::before {
+            content: '❖';
+            position: absolute;
+            top: -8px; left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: var(--dragon-gold);
+            opacity: 0.3;
+        }
+
+        .welcome-card h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--dragon-gold);
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            text-shadow: 0 0 10px rgba(201,168,76,0.15);
+        }
+        .welcome-card p {
+            font-size: 14px;
+            color: var(--dragon-parchment-dark);
+            line-height: 1.6;
+            font-style: italic;
+        }
+
+        .feature-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 14px;
+        }
+        .tag {
+            font-family: 'MedievalSharp', cursive;
+            background: linear-gradient(135deg, rgba(139,26,26,0.25), rgba(58,47,42,0.5));
+            border: 1px solid rgba(201,168,76,0.2);
+            padding: 5px 14px;
+            border-radius: 16px;
+            font-size: 11px;
+            color: var(--dragon-parchment);
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+        .tag:hover {
+            border-color: var(--dragon-gold);
+            box-shadow: 0 0 15px rgba(201,168,76,0.15);
+            transform: translateY(-1px);
+        }
+        .tag .tag-icon {
+            margin-right: 4px;
+        }
+
+        /* ===== 消息列表 ===== */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 16px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+        .messages::-webkit-scrollbar { width: 5px; }
+        .messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .messages::-webkit-scrollbar-thumb {
+            background: var(--dragon-stone);
+            border-radius: 3px;
+        }
+        .messages::-webkit-scrollbar-thumb:hover {
+            background: var(--dragon-gold);
+        }
+
+        /* ===== 单条消息 ===== */
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: messageIn 0.5s ease-out;
+            opacity: 0;
+            animation-fill-mode: forwards;
+        }
+        @keyframes messageIn {
+            0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .message.user-message {
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            position: relative;
+        }
+        .avatar::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            border: 1px solid rgba(201,168,76,0.2);
+        }
+
+        .user-avatar {
+            background: radial-gradient(circle at 40% 35%, #8B6914, #5C4510);
+            border: 1px solid var(--dragon-gold);
+            box-shadow: 0 0 10px rgba(201,168,76,0.15);
+        }
+        .bot-avatar {
+            background: radial-gradient(circle at 40% 35%, var(--dragon-red), var(--dragon-crimson));
+            border: 1px solid rgba(255,107,53,0.3);
+            box-shadow: 0 0 10px rgba(139,26,26,0.2);
+        }
+
+        .message-content {
+            max-width: 75%;
+            padding: 12px 18px;
+            line-height: 1.7;
+            font-size: 15px;
+            position: relative;
+        }
+
+        .user-message .message-content {
+            background: linear-gradient(135deg,
+                rgba(139,26,26,0.4) 0%,
+                rgba(58,47,42,0.6) 100%
+            );
+            border: 1px solid rgba(201,168,76,0.2);
+            border-radius: 16px 4px 16px 16px;
+            color: var(--dragon-parchment);
+        }
+        .user-message .message-content::before {
+            content: '';
+            position: absolute;
+            top: 12px; right: -6px;
+            width: 10px; height: 10px;
+            background: linear-gradient(135deg, rgba(139,26,26,0.4), rgba(58,47,42,0.6));
+            border-right: 1px solid rgba(201,168,76,0.2);
+            border-top: 1px solid rgba(201,168,76,0.2);
+            transform: rotate(45deg);
+        }
+
+        .bot-message .message-content {
+            background: linear-gradient(135deg,
+                rgba(42,31,26,0.7) 0%,
+                rgba(26,18,16,0.8) 100%
+            );
+            border: 1px solid rgba(201,168,76,0.12);
+            border-radius: 4px 16px 16px 16px;
+            color: var(--dragon-parchment);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+        }
+        .bot-message .message-content::before {
+            content: '';
+            position: absolute;
+            top: 12px; left: -6px;
+            width: 10px; height: 10px;
+            background: linear-gradient(225deg, rgba(42,31,26,0.7), rgba(26,18,16,0.8));
+            border-left: 1px solid rgba(201,168,76,0.12);
+            border-bottom: 1px solid rgba(201,168,76,0.12);
+            transform: rotate(45deg);
+        }
+
+        /* ===== 打字指示器 — 龙息效果 ===== */
+        .typing-indicator {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 12px 18px;
+        }
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--dragon-gold);
+            border-radius: 50%;
+            animation: dragonBreath 1.6s infinite ease-in-out;
+            box-shadow: 0 0 6px rgba(201,168,76,0.3);
+        }
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.3s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.6s; }
+        @keyframes dragonBreath {
+            0%, 80%, 100% {
+                transform: scale(0.6);
+                opacity: 0.3;
+                box-shadow: 0 0 3px rgba(201,168,76,0.1);
+            }
+            40% {
+                transform: scale(1.2);
+                opacity: 1;
+                box-shadow: 0 0 12px rgba(201,168,76,0.5);
+            }
+        }
+
+        /* ===== 输入区 ===== */
+        .input-area {
+            padding: 12px 16px 14px;
+            border-top: 1px solid rgba(201,168,76,0.1);
+            background: linear-gradient(0deg,
+                rgba(26,18,16,0.9) 0%,
+                rgba(42,31,26,0.5) 100%
+            );
+            flex-shrink: 0;
+        }
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: rgba(42,31,26,0.6);
+            border: 1px solid rgba(201,168,76,0.15);
+            border-radius: 30px;
+            padding: 4px 4px 4px 20px;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .input-wrapper:focus-within {
+            border-color: var(--dragon-gold);
+            box-shadow:
+                inset 0 2px 8px rgba(0,0,0,0.3),
+                0 0 20px rgba(201,168,76,0.08);
+        }
+
+        .input-field {
+            flex: 1;
+            border: none;
+            outline: none;
+            padding: 10px 4px;
+            font-size: 15px;
+            font-family: 'Crimson Text', 'Noto Serif SC', serif;
+            background: transparent;
+            color: var(--dragon-parchment);
+        }
+        .input-field::placeholder {
+            color: rgba(196,180,154,0.4);
+            font-style: italic;
+        }
+
+        .send-btn {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--dragon-gold) 0%, #8B6914 100%);
+            color: var(--dragon-dark);
+            font-size: 17px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 10px rgba(201,168,76,0.2);
+        }
+        .send-btn:hover {
+            transform: scale(1.08);
+            box-shadow: 0 4px 20px rgba(201,168,76,0.35);
+        }
+        .send-btn:active {
+            transform: scale(0.92);
+        }
+        .send-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ===== 页脚 ===== */
+        .footer-ornament {
+            text-align: center;
+            padding: 8px 0 4px;
+            font-family: 'MedievalSharp', cursive;
+            font-size: 10px;
+            color: rgba(201,168,76,0.2);
+            letter-spacing: 4px;
+            flex-shrink: 0;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 640px) {
+            #app { padding: 12px 10px; }
+            .header { padding: 14px 18px; }
+            .header-text h1 { font-size: 17px; letter-spacing: 1px; }
+            .header-icon { width: 44px; height: 44px; font-size: 22px; }
+            .welcome-card { padding: 16px; margin: 10px 10px 8px; }
+            .welcome-card h2 { font-size: 15px; }
+            .message-content { max-width: 85%; font-size: 14px; }
+            .input-wrapper { padding: 3px 3px 3px 14px; }
+            .dragon-ornament { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- SVG 龙形装饰 -->
+    <svg class="dragon-ornament left" viewBox="0 0 200 400" fill="none">
+        <path d="M0 200 C20 150, 40 120, 60 100 C50 80, 30 60, 20 40 C10 20, 30 10, 50 20 C70 30, 90 60, 100 80 C120 60, 140 50, 160 60 C180 70, 190 90, 180 110 C170 130, 150 140, 130 150 C140 170, 150 190, 150 210 C150 230, 140 250, 120 270 C100 290, 80 300, 60 310 C40 320, 20 330, 10 340 C0 350, 5 370, 20 380 C35 390, 55 385, 70 370 C85 355, 95 330, 100 310 C120 320, 140 330, 155 350 C170 370, 175 390, 160 400" stroke="#C9A84C" stroke-width="1.5" fill="none" opacity="0.8"/>
+        <circle cx="65" cy="60" r="4" fill="#C9A84C" opacity="0.6"/>
+        <path d="M50 30 C55 25, 60 20, 58 15" stroke="#C9A84C" stroke-width="1" fill="none" opacity="0.4"/>
+    </svg>
+    <svg class="dragon-ornament right" viewBox="0 0 200 400" fill="none">
+        <path d="M200 200 C180 150, 160 120, 140 100 C150 80, 170 60, 180 40 C190 20, 170 10, 150 20 C130 30, 110 60, 100 80 C80 60, 60 50, 40 60 C20 70, 10 90, 20 110 C30 130, 50 140, 70 150 C60 170, 50 190, 50 210 C50 230, 60 250, 80 270 C100 290, 120 300, 140 310 C160 320, 180 330, 190 340 C200 350, 195 370, 180 380 C165 390, 145 385, 130 370 C115 355, 105 330, 100 310 C80 320, 60 330, 45 350 C30 370, 25 390, 40 400" stroke="#C9A84C" stroke-width="1.5" fill="none" opacity="0.8"/>
+        <circle cx="135" cy="60" r="4" fill="#C9A84C" opacity="0.6"/>
+        <path d="M150 30 C145 25, 140 20, 142 15" stroke="#C9A84C" stroke-width="1" fill="none" opacity="0.4"/>
+    </svg>
+
+    <!-- ===== Vue 入口 ===== -->
+    <div id="app">
+        <header class="header">
+            <div class="header-content">
+                <div class="header-icon">🐉</div>
+                <div class="header-text">
+                    <h1>龙 裔 书 阁</h1>
+                    <div class="subtitle">✦ Draconian Scriptorium ✦</div>
+                </div>
+                <span class="header-badge">📜 贤者之书</span>
+            </div>
+        </header>
+
+        <div class="chat-container">
+            <div class="welcome-card" v-if="messages.length === 1">
+                <h2>🗝 龙焰照亮智慧之路</h2>
+                <p>
+                    古老的龙裔守护着万千卷帙。<br>
+                    向我诉说您寻觅的篇章，我将以龙焰照亮书海。
+                </p>
+                <div class="feature-tags">
+                    <span class="tag" v-for="t in features" :key="t.name">
+                        <span class="tag-icon">{{ t.icon }}</span>{{ t.name }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="messages" ref="messagesRef">
+                <div
+                    v-for="(msg, idx) in messages"
+                    :key="idx"
+                    class="message"
+                    :class="msg.role === 'user' ? 'user-message' : 'bot-message'"
+                >
+                    <div class="avatar" :class="msg.role === 'user' ? 'user-avatar' : 'bot-avatar'">
+                        {{ msg.role === 'user' ? '🛡' : '🐉' }}
+                    </div>
+                    <div class="message-content" v-html="msg.content"></div>
+                </div>
+
+                <!-- 打字指示 -->
+                <div v-if="isTyping" class="message bot-message">
+                    <div class="avatar bot-avatar">🐉</div>
+                    <div class="typing-indicator">
+                        <span class="typing-dot"></span>
+                        <span class="typing-dot"></span>
+                        <span class="typing-dot"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <input
+                        type="text"
+                        class="input-field"
+                        v-model="userInput"
+                        @keydown.enter="sendMessage"
+                        placeholder="请输入书名、作者，或描述您想找的书籍…"
+                        autocomplete="off"
+                        :disabled="isTyping"
+                    />
+                    <button
+                        class="send-btn"
+                        @click="sendMessage"
+                        :disabled="isTyping || !userInput.trim()"
+                    >⟫</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-ornament">❖ 龙 裔 书 阁 · 智 慧 永 存 ❖</div>
+    </div>
+
+    <script>
+        const { createApp, ref, nextTick, watch, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                const userInput = ref('');
+                const messages = ref([
+                    { role: 'bot', content: '🔥 年轻的求知者，欢迎来到龙裔书阁。我是看守万卷藏书的龙族贤者。告诉我你在寻找哪一本书，或是想听一段古老的故事……' }
+                ]);
+                const isTyping = ref(false);
+                const messagesRef = ref(null);
+                let threadId = 'default';
+
+                const features = [
+                    { icon: '📖', name: '书籍查询' },
+                    { icon: '🏛', name: '作者档案' },
+                    { icon: '📜', name: '古籍推荐' },
+                    { icon: '✍', name: '读书笔记' },
+                    { icon: '🗺', name: '文学地图' },
+                    { icon: '🔥', name: '龙焰导读' }
+                ];
+
+                // 消息出现时自动滚动到底部
+                watch([messages, isTyping], async () => {
+                    await nextTick();
+                    scrollToBottom();
+                });
+
+                function scrollToBottom() {
+                    if (messagesRef.value) {
+                        messagesRef.value.scrollTop = messagesRef.value.scrollHeight;
+                    }
+                }
+
+                async function sendMessage() {
+                    const text = userInput.value.trim();
+                    if (!text || isTyping.value) return;
+
+                    messages.value.push({ role: 'user', content: escapeHtml(text) });
+                    userInput.value = '';
+                    isTyping.value = true;
+
+                    try {
+                        const resp = await fetch('/api/chat', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message: text, thread_id: threadId })
+                        });
+                        const data = await resp.json();
+
+                        if (data.error) throw new Error(data.error);
+
+                        threadId = data.thread_id || threadId;
+                        messages.value.push({ role: 'bot', content: data.response });
+                    } catch (err) {
+                        messages.value.push({
+                            role: 'bot',
+                            content: `⚠ 龙焰摇曳，传讯受阻… 错误：${escapeHtml(err.message)}`
+                        });
+                    } finally {
+                        isTyping.value = false;
+                    }
+                }
+
+                function escapeHtml(str) {
+                    const div = document.createElement('div');
+                    div.textContent = str;
+                    return div.innerHTML;
+                }
+
+                onMounted(() => {
+                    scrollToBottom();
+                });
+
+                return {
+                    userInput, messages, isTyping, messagesRef, features,
+                    sendMessage
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
